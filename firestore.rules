@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'jesuscruzordaz93@gmail.com';
+    }
+
+    function isWhitelisted() {
+      return isSignedIn() && (isSuperAdmin() || exists(/databases/$(database)/documents/whitelist/$(request.auth.token.email)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Collections ---
+
+    match /accessRequests/{requestId} {
+      function isValidRequest() {
+        return incoming().email is string && 
+               incoming().email == request.auth.token.email &&
+               incoming().status == 'pending';
+      }
+      allow create: if isSignedIn() && isValidRequest();
+      allow read: if isSignedIn() && (isSuperAdmin() || resource.data.email == request.auth.token.email);
+      allow delete, update: if isSuperAdmin();
+    }
+
+    match /whitelist/{emailId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    match /inventario/{productoId} {
+      function isValidProducto() {
+        return incoming().nombre is string && incoming().nombre.size() > 0 &&
+               incoming().codigo is string && incoming().codigo.size() > 0 &&
+               incoming().stock is number;
+      }
+      allow read: if isWhitelisted();
+      allow create, update: if isWhitelisted() && isValidProducto();
+      allow delete: if isWhitelisted(); // Only whitelisted users can delete
+    }
+
+    match /empleados/{empleadoId} {
+      function isValidEmpleado() {
+        return incoming().nombre is string && incoming().nombre.size() > 0 &&
+               incoming().matricula is string && incoming().matricula.size() > 0;
+      }
+      allow read: if isWhitelisted();
+      allow create, update: if isWhitelisted() && isValidEmpleado();
+      allow delete: if isWhitelisted();
+    }
+
+    match /vales/{valeId} {
+      function isValidVale() {
+        return incoming().empleadoId is string && 
+               incoming().productos is list &&
+               incoming().fecha is string;
+      }
+      allow read: if isWhitelisted();
+      allow create: if isWhitelisted() && isValidVale();
+      allow update: if isWhitelisted() && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['entregado', 'fechaEntrega', 'actualizadoEn']) &&
+                    isSignedIn();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /movimientos/{movId} {
+      allow read: if isWhitelisted();
+      allow create: if isWhitelisted();
+      allow update: if isSuperAdmin(); // Usually movements are immutable
+      allow delete: if isSuperAdmin();
+    }
+  }
+}

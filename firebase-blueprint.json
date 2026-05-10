@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "producto": {
+      "title": "Producto",
+      "description": "EPP inventory item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "codigo": { "type": "string" },
+        "nombre": { "type": "string" },
+        "categoria": { "type": "string" },
+        "marcaModelo": { "type": "string" },
+        "talla": { "type": "string" },
+        "stock": { "type": "number" },
+        "stockMinimo": { "type": "number" },
+        "unidad": { "type": "string" },
+        "ubicacion": { "type": "string" },
+        "imagen": { "type": "string" },
+        "ultimaActualizacion": { "type": "string" }
+      },
+      "required": ["id", "codigo", "nombre", "categoria", "stock"]
+    },
+    "empleado": {
+      "title": "Empleado",
+      "description": "Company personnel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "nombre": { "type": "string" },
+        "puesto": { "type": "string" },
+        "departamento": { "type": "string" },
+        "eppAsignado": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["id", "nombre", "departamento"]
+    },
+    "vale": {
+      "title": "Vale",
+      "description": "EPP delivery voucher",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "empleadoId": { "type": "string" },
+        "productos": { 
+          "type": "array", 
+          "items": { 
+            "type": "object", 
+            "properties": {
+              "productoId": { "type": "string" },
+              "cantidad": { "type": "number" }
+            }
+          }
+        },
+        "fecha": { "type": "string" },
+        "autorizadoPor": { "type": "string" },
+        "total": { "type": "number" }
+      },
+      "required": ["id", "empleadoId", "productos", "fecha"]
+    },
+    "accessRequest": {
+      "title": "Access Request",
+      "description": "Request to join the application",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] }
+      },
+      "required": ["email", "status"]
+    },
+    "whitelistEntry": {
+      "title": "Whitelist Entry",
+      "description": "Authorized user emails",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "addedAt": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "viewer"] }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/inventario/{productoId}": {
+      "schema": "producto",
+      "description": "Product inventory"
+    },
+    "/empleados/{empleadoId}": {
+      "schema": "empleado",
+      "description": "Employee database"
+    },
+    "/vales/{valeId}": {
+      "schema": "vale",
+      "description": "Vouchers history"
+    },
+    "/accessRequests/{requestId}": {
+      "schema": "accessRequest",
+      "description": "Pending user requests"
+    },
+    "/whitelist/{emailId}": {
+      "schema": "whitelistEntry",
+      "description": "Approved users"
+    }
+  }
+}

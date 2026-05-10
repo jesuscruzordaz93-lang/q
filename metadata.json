@@ -1,0 +1,5 @@
+{
+  "name": "QuickStock Manager",
+  "description": "Un sistema de inventario sencillo y elegante para gestionar productos, empleados y movimientos de stock.",
+  "requestFramePermissions": []
+}
